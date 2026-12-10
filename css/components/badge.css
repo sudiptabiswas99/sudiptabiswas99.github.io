@@ -144,6 +144,35 @@
 }
 .face__foot b{ font-family:var(--serif); font-size:22px; font-weight:500; line-height:1; color:var(--card-ink); }
 
+/* full-card photo on the front (2026-12-11, Sudipta: "do full card photo"). A photo card is printed dark in
+   both themes, so the front takes the band greys; the back keeps the inverse print. A short fade at the top keeps
+   the mark readable, a long one at the bottom carries the text. assets/images/profile_card.jpg is cut for 280x430
+   (Portfolio_Profile_Flow/final/make_card.py): hair top at 46px, clear of the eyelet; chin at 192px, above the name. */
+.face--front{
+  --card-bg:var(--band-bg); --card-ink:var(--band-text);
+  --card-ink-2:color-mix(in srgb, var(--band-text) 82%, var(--band-bg));
+  --card-ink-3:color-mix(in srgb, var(--band-text) 66%, var(--band-bg));
+  --card-line:color-mix(in srgb, var(--band-text) 14%, var(--band-bg));
+}
+.face--front .face__photo{ position:absolute; inset:0; z-index:0; margin:0; border-radius:0; background:var(--card-bg); }
+.face--front .face__photo img{ object-position:50% 0; }
+.face--front .face__photo::after{
+  content:""; position:absolute; inset:0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--card-bg) 60%, transparent), transparent 76px),
+    linear-gradient(to bottom, transparent 44%, color-mix(in srgb, var(--card-bg) 72%, transparent) 58%,
+      color-mix(in srgb, var(--card-bg) 94%, transparent) 74%, var(--card-bg) 88%);
+}
+.face--front .face__head, .face--front .face__name, .face--front .face__role, .face--front .face__desc,
+.face--front .face__chip, .face--front .face__foot{ position:relative; z-index:1; }
+.face--front .face__hole{ z-index:2; }
+.face--front .face__name{ margin-top:auto; }
+/* the edge line sits over the photo, so the card keeps its outline on the dark page */
+.face--front::after{
+  content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+  border-radius:inherit; box-shadow:inset 0 0 0 1px var(--card-line);
+}
+
 /* back */
 .qr{
   flex:1 1 auto; display:grid; justify-items:center; align-content:center; gap:10px; margin-top:16px;
