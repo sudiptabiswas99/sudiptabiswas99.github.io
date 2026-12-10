@@ -85,8 +85,8 @@
   transform-style:preserve-3d; transform-origin:50% var(--ring-y);
 }
 
-/* the card is printed inverse to the page (black card on the light page, white on the dark), so it
-   reads as the object in the hero the way the reference badge does. Every value is a grey mix. */
+/* base print: inverse to the page (black card on the light page, white on the dark). Since 2026-12-11 both
+   faces override it with the dark metal print below, so the card stays dark in both themes. Every value is a grey mix. */
 .badge__card{
   --card-bg:var(--inv-bg); --card-ink:var(--inv-text);
   --card-ink-2:color-mix(in srgb, var(--inv-text) 78%, var(--inv-bg));
@@ -144,21 +144,20 @@
 }
 .face__foot b{ font-family:var(--serif); font-size:22px; font-weight:500; line-height:1; color:var(--card-ink); }
 
-/* full-card photo on the front (2026-12-11, Sudipta: "do full card photo"). A photo card is printed dark in
-   both themes, so the front takes the band greys; the back keeps the inverse print. A short fade at the top keeps
-   the mark readable, a long one at the bottom carries the text. assets/images/profile_card.jpg is cut for 280x430
-   (Portfolio_Profile_Flow/final/make_card.py): hair top at 46px, clear of the eyelet; chin at 192px, above the name. */
-.face--front{
+/* full-card photo on the front (2026-12-11, Sudipta: "do full card photo"). A short fade at the top keeps the
+   mark readable, a long one at the bottom carries the text. assets/images/profile_card.jpg is cut for 280x430
+   (Portfolio_Profile_Flow/final/make_card.py): hair top at 46px, clear of the eyelet; chin at 192px, above the name.
+   Premium metal card on both sides (2026-12-11, Sudipta: "like premium cards", then "do premium for the back"):
+   printed dark in both themes; a machined rim holds a plate like a tray (double bezel): the photo on the front, a
+   brushed black plate on the back. A light sheen crosses the card as it turns (--rx and --ry come from
+   js/modules/badge/badge.js every frame). Silver-foil title and year, tracked small-caps labels, an engraved contact
+   chip top right. Boxes have no fill, only a hairline (Sudipta: "backgroundless fonts and boxes").
+   Still zero chroma: every grey is a mix of the band tokens. */
+.face--front, .face--back{
   --card-bg:var(--band-bg); --card-ink:var(--band-text);
   --card-ink-2:color-mix(in srgb, var(--band-text) 82%, var(--band-bg));
-  --card-ink-3:color-mix(in srgb, var(--band-text) 66%, var(--band-bg));
-  --card-line:color-mix(in srgb, var(--band-text) 14%, var(--band-bg));
-}
-/* premium metal card (2026-12-11, Sudipta: "like premium cards"): a machined rim holds the photo like a plate in
-   a tray (double bezel), a light sheen crosses the card as it turns (--rx and --ry come from js/modules/badge/badge.js
-   every frame), the title and the year are silver foil, the labels are tracked small caps, and an engraved contact
-   chip sits top right. Still zero chroma: every metal grey is a mix of the band tokens. */
-.face--front{
+  --card-ink-3:color-mix(in srgb, var(--band-text) 62%, var(--band-bg));
+  --card-line:color-mix(in srgb, var(--band-text) 22%, transparent);
   --rim:5px;
   --metal-a:var(--band-text);
   --metal-b:color-mix(in srgb, var(--band-text) 58%, var(--band-bg));
@@ -166,9 +165,15 @@
   background:conic-gradient(from 210deg at 50% 50%, var(--metal-a), var(--metal-c) 16%, var(--metal-b) 30%,
     var(--metal-a) 44%, var(--metal-c) 62%, var(--metal-b) 80%, var(--metal-a));
 }
-.face--front .face__photo{
+/* the plate set in the rim: the photo on the front, brushed black metal on the back */
+.face--front .face__photo, .face__plate{
   position:absolute; inset:var(--rim); z-index:0; margin:0;
   border-radius:calc(var(--card-radius) - var(--rim)); background:var(--card-bg);
+}
+.face__plate{
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--band-text) 3%, transparent) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 80% at 18% 0%, color-mix(in srgb, var(--band-text) 10%, var(--band-bg)), var(--band-bg) 62%);
 }
 .face--front .face__photo img{ object-position:50% 0; filter:grayscale(1) contrast(1.08) brightness(.97); }
 .face--front .face__photo::after{
@@ -177,33 +182,36 @@
     linear-gradient(to bottom, color-mix(in srgb, var(--card-bg) 60%, transparent), transparent 76px),
     linear-gradient(to bottom, transparent 44%, color-mix(in srgb, var(--card-bg) 72%, transparent) 58%,
       color-mix(in srgb, var(--card-bg) 94%, transparent) 74%, var(--card-bg) 88%);
-  /* the plate's own edge: a dark seat line and a faint top highlight where it meets the rim */
+}
+/* the plate's own edge: a dark seat line and a faint top highlight where it meets the rim */
+.face--front .face__photo::after, .face__plate{
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--band-bg) 85%, transparent),
     inset 0 1px 1px color-mix(in srgb, var(--band-text) 22%, transparent);
 }
 .face--front .face__head, .face--front .face__name, .face--front .face__role, .face--front .face__desc,
-.face--front .face__chip, .face--front .face__foot{ position:relative; z-index:1; }
+.face--front .face__chip, .face--front .face__foot,
+.face--back .face__head, .face--back .qr, .face--back .specs{ position:relative; z-index:1; }
 .face--front .face__name{ margin-top:auto; }
 
-/* the sheen: a soft diagonal band, resting over the background on the left, sliding across as the card turns */
-.face--front::before{
+/* the sheen: a soft diagonal band, resting on the left, sliding across as the card turns */
+.face--front::before, .face--back::before{
   content:""; position:absolute; top:-10%; bottom:-10%; left:-100%; width:300%; z-index:2; pointer-events:none;
   background:linear-gradient(104deg, transparent 43%, color-mix(in srgb, var(--band-text) 7%, transparent) 47%,
     color-mix(in srgb, var(--band-text) 16%, transparent) 50%, color-mix(in srgb, var(--band-text) 7%, transparent) 53%,
     transparent 57%);
   transform:translate3d(calc(-12% + var(--ry, 0) * 1.2% + var(--rx, 0) * 0.5%), 0, 0);
 }
-.face--front .face__hole{ z-index:3; }
+.face--front .face__hole, .face--back .face__hole{ z-index:3; }
 /* the rim's outer edge: dark where it meets the air, bright along the top where the light falls */
-.face--front::after{
+.face--front::after, .face--back::after{
   content:""; position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit;
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--band-bg) 55%, transparent),
     inset 0 1px 0 1px color-mix(in srgb, var(--band-text) 40%, transparent);
 }
 
-/* foil, labels, pill */
-.face--front .face__mark{ color:var(--metal-a); filter:drop-shadow(0 1px 0 color-mix(in srgb, var(--band-bg) 70%, transparent)); }
-.face--front .face__meta{ font-size:10.5px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--card-ink-2); }
+/* foil, labels, outline tag */
+.face .face__mark{ color:var(--metal-a); filter:drop-shadow(0 1px 0 color-mix(in srgb, var(--band-bg) 70%, transparent)); }
+.face .face__meta{ font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--card-ink-2); }  /* "CSE graduate" stays clear of the eyelet */
 .face--front .face__role, .face--front .face__foot b{
   background:linear-gradient(180deg, var(--metal-a) 18%, var(--metal-b) 64%, var(--metal-a) 100%);
   -webkit-background-clip:text; background-clip:text; color:transparent;
@@ -211,11 +219,7 @@
 }
 .face--front .face__role span{ color:var(--card-ink-3); }
 .face--front .face__foot span{ font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; }
-.face--front .chip{
-  border-color:color-mix(in srgb, var(--band-text) 30%, transparent);
-  background:color-mix(in srgb, var(--band-text) 7%, transparent);
-  box-shadow:inset 0 1px 0 color-mix(in srgb, var(--band-text) 12%, transparent);
-}
+.face--front .chip{ background:transparent; border-color:var(--card-line); }
 
 /* engraved contact chip, top right over the blurred office (the hair ends about 200px across) */
 .face__emv{
@@ -232,17 +236,18 @@
 
 /* back */
 .qr{
-  flex:1 1 auto; display:grid; justify-items:center; align-content:center; gap:10px; margin-top:16px;
-  padding:14px 14px 12px; border-radius:var(--r-md); background:var(--card-panel);
+  flex:1 1 auto; display:grid; justify-items:center; align-content:center; gap:12px; margin-top:16px;
+  padding:14px 14px 12px; border-radius:var(--r-md); border:1px solid var(--card-line);
 }
 .qr img{ width:118px; height:118px; border-radius:6px; }
 .qr figcaption{ font-size:13px; line-height:1.3; color:var(--card-ink-2); }
-.specs{ display:grid; gap:6px; margin-top:12px; font-size:12px; line-height:1.35; }
+.specs{ display:grid; margin-top:12px; font-size:12px; line-height:1.35; }
 .specs div{
   display:flex; justify-content:space-between; align-items:baseline; gap:var(--s-2);
-  padding:7px 10px; border-radius:8px; background:var(--card-panel);
+  padding:8px 2px; border-top:1px solid var(--card-line);
 }
-.specs dt{ flex:none; color:var(--card-ink-3); }
+.specs div:last-child{ border-bottom:1px solid var(--card-line); }
+.specs dt{ flex:none; font-size:10.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--card-ink-3); }
 .specs dd{ min-width:0; text-align:right; overflow-wrap:anywhere; color:var(--card-ink); }
 
 /* ===== hint under the badge ===== */
