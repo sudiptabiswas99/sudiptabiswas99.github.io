@@ -56,3 +56,12 @@
 .lb.demo .lb-inner{ width:100%; }
 .lb-demo iframe{ display:block; width:100%; aspect-ratio:3 / 4; max-height:70dvh; border:1px solid var(--line); border-radius:var(--r-md); background:#000; box-shadow:var(--shadow-float); }
 @media (min-width:640px){ .lb-demo iframe{ aspect-ratio:16 / 10; max-height:72dvh; } }
+
+/* AI video ads in the viewer: one vertical video in place of the screenshot */
+.lb-vid{
+  grid-area:1 / 1; display:block; height:60dvh; width:auto; max-width:100%; aspect-ratio:9 / 16;
+  margin-inline:auto; border-radius:var(--r-md); box-shadow:var(--shadow-float); background:#000;
+}
+.lb-vid[hidden]{ display:none; }
+.lb.video .lb-media img{ display:none; }
+@media (min-width:640px){ .lb-vid{ height:72dvh; } }

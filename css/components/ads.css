@@ -1,0 +1,155 @@
+/* AI video ads (#ads, inside #content): 17 vertical ad tiles, two per style, 6 shown before "Show 11 more ads".
+   Tiles reuse the work tile look (.wc: greyscale poster, colour on hover). Nothing moves at rest. Hover or keyboard
+   focus plays the full ad inside the tile with a volume button (pop-up volume bar on hover), the time and a seek
+   bar (js/modules/ads.js); a click opens the full ad in the lightbox at the same second.
+   js wraps each a.wc.ad in div.ad-cell and puts the controls (div.ad-ui) next to the link, laid over the poster.
+   The controls are always white on a dark scrim, in both themes, because they sit on the video.
+   Client and brand names never appear (Sudipta's names rule); the roofer end cards have the client line blurred
+   in the files themselves. */
+.ads{ margin-top:var(--s-8); }
+.ads-intro{ margin-top:var(--s-3); max-width:68ch; font-size:16px; line-height:1.6; color:var(--text-2); }
+
+.adgrid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 12px; margin-top:var(--s-6); }
+@media (min-width:768px){ .adgrid{ grid-template-columns:repeat(4, minmax(0,1fr)); gap:24px 16px; } }
+@media (min-width:1280px){ .adgrid{ grid-template-columns:repeat(6, minmax(0,1fr)); } }
+
+.ad-cell{ position:relative; min-width:0; }
+.ad .wc-media{ aspect-ratio:9 / 16; }
+.ad .wc-media img{ object-position:center; }
+/* the play mark always shows, so a phone visitor can tell these are videos */
+.ad .wc-go{ z-index:1; opacity:1; translate:0 0; transition:opacity var(--d-fast) var(--ease-out); }
+.ad .wc-go svg{ width:12px; height:12px; margin-left:2px; }
+
+/* "Show 11 more ads" uses the work .smwrap/.showmore look; extras stay hidden until it is pressed.
+   Before js wraps the tiles the class sits on the link, after it on the cell: both are grid children. */
+.ads .smwrap{ margin-top:var(--s-6); }
+.js .adgrid > .extra{ display:none; }
+.js .adgrid > .extra.shown{ display:block; animation:tilefade var(--d-base) var(--ease-out); }
+
+/* ---- the inline player ---- */
+.ad-vid{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  opacity:0; transition:opacity 320ms var(--ease-out); pointer-events:none;
+}
+.ad-cell.hot.live .ad-vid{ opacity:1; }
+/* scrim under the controls, inside the media so it follows its rounded corners */
+.ad .wc-media::after{
+  content:""; position:absolute; inset:auto 0 0 0; height:42%; z-index:1; pointer-events:none;
+  background:linear-gradient(to top, rgba(8,8,8,.72), rgba(8,8,8,.32) 45%, rgba(8,8,8,0));
+  opacity:0; transition:opacity var(--d-base) var(--ease-out);
+}
+.ad-cell.hot .wc-media::after{ opacity:1; }
+.ad-cell.hot .wc-go{ opacity:0; }
+/* the tile keeps its hover look while the pointer is on the controls (they sit outside the link) */
+.ad-cell.hot .wc-media img{ filter:grayscale(0); }
+@media (hover:hover) and (pointer:fine){
+  .ad-cell.hot .wc-media img{ transform:scale(1.04); }
+  .ad-cell.hot .wc-cap{ translate:0 -4px; }
+  .ad-cell.hot .t{ text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
+}
+
+/* controls layer: same box as the poster (full width, 9:16), lets clicks through except on the controls */
+.ad-ui{
+  position:absolute; top:0; left:0; right:0; aspect-ratio:9 / 16; z-index:2; pointer-events:none;
+  color:#fff; opacity:0; visibility:hidden;
+  transition:opacity var(--d-base) var(--ease-out), visibility 0s linear var(--d-base);
+}
+.ad-cell.hot .ad-ui{ opacity:1; visibility:visible; transition:opacity var(--d-base) var(--ease-out), visibility 0s; }
+/* the volume group takes the pointer as a whole, so the pop-up stays open while the pointer is on it */
+.ad-ui button, .ad-ui input, .ad-vol{ pointer-events:auto; }
+.ad-ui :focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+
+/* loading ring where the play mark was, only while the first frames load */
+.ad-spin{
+  position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%;
+  background:rgba(12,12,12,.5); opacity:0; transition:opacity var(--d-fast) var(--ease-out);
+}
+.ad-spin::after{
+  content:""; position:absolute; inset:9px; border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.28); border-top-color:#fff;
+  animation:ad-spin 800ms linear infinite;
+}
+.ad-cell.hot.wait .ad-spin{ opacity:1; }
+@keyframes ad-spin{ to{ rotate:360deg; } }
+
+/* bottom row: volume on the left, time on the right, seek bar under both */
+.ad-bar{
+  position:absolute; left:8px; right:10px; bottom:20px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.ad-time{
+  font-size:11px; line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums;
+  color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.45); white-space:nowrap;
+}
+
+.ad-vol{ position:relative; display:flex; }
+.ad-volbtn{
+  width:30px; height:30px; display:grid; place-items:center; padding:0; border-radius:50%;
+  color:#fff; background:rgba(12,12,12,.46); border:1px solid rgba(255,255,255,.2); cursor:pointer;
+  transition:background-color var(--d-fast) var(--ease-out), scale var(--d-fast) var(--ease-out);
+}
+.ad-volbtn svg{ width:16px; height:16px; }
+.ad-volbtn:hover{ background:rgba(12,12,12,.68); }
+.ad-volbtn:active{ scale:.94; }
+.ad-volbtn:disabled{ cursor:default; color:rgba(255,255,255,.6); }
+.ad-volbtn:disabled:hover{ background:rgba(12,12,12,.46); }
+
+/* the pop-up volume bar: opens above the button on hover or keyboard focus; its padding bridges the gap so the
+   pointer can travel up to it without closing it */
+.ad-volpop{
+  position:absolute; left:0; bottom:100%; width:30px; padding-bottom:6px;
+  opacity:0; visibility:hidden; translate:0 6px;
+  transition:opacity var(--d-fast) var(--ease-out), translate var(--d-base) var(--ease-out), visibility 0s linear var(--d-base);
+}
+.ad-vol:hover .ad-volpop, .ad-vol:focus-within .ad-volpop{
+  opacity:1; visibility:visible; translate:0 0;
+  transition:opacity var(--d-fast) var(--ease-out), translate var(--d-base) var(--ease-out), visibility 0s;
+}
+.ad-volpill{
+  position:relative; width:30px; height:96px; border-radius:15px;
+  background:rgba(12,12,12,.62); border:1px solid rgba(255,255,255,.2);
+}
+/* a horizontal range turned upright: works in every engine, no writing-mode support needed */
+.ad-volrange{
+  position:absolute; left:50%; top:50%; width:72px; height:20px; translate:-50% -50%; rotate:-90deg;
+}
+
+/* sliders: thin white track, the played part solid; the seek track also shows what has loaded */
+.ad-range{
+  -webkit-appearance:none; appearance:none; margin:0; padding:0; background:transparent; cursor:pointer;
+  --p:0%; --b:0%; --th:3px; --ts:1;
+}
+.ad-range::-webkit-slider-runnable-track{
+  height:var(--th); border-radius:99px;
+  background:linear-gradient(to right, #fff var(--p), rgba(255,255,255,.3) var(--p));
+}
+.ad-range::-moz-range-track{
+  height:var(--th); border-radius:99px;
+  background:linear-gradient(to right, #fff var(--p), rgba(255,255,255,.3) var(--p));
+}
+.ad-range::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:12px; height:12px; margin-top:calc((var(--th) - 12px) / 2);
+  border:0; border-radius:50%; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.2), 0 1px 3px rgba(0,0,0,.35);
+  transform:scale(var(--ts)); transition:transform var(--d-fast) var(--ease-out);
+}
+.ad-range::-moz-range-thumb{
+  width:12px; height:12px; border:0; border-radius:50%; background:#fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.2), 0 1px 3px rgba(0,0,0,.35);
+  transform:scale(var(--ts)); transition:transform var(--d-fast) var(--ease-out);
+}
+
+.ad-seek{
+  position:absolute; left:8px; right:8px; bottom:4px; width:calc(100% - 16px); height:14px;
+  --ts:0;
+}
+.ad-seek::-webkit-slider-runnable-track{
+  background:linear-gradient(to right, #fff var(--p), rgba(255,255,255,.5) var(--p) var(--b), rgba(255,255,255,.22) var(--b));
+}
+.ad-seek::-moz-range-track{
+  background:linear-gradient(to right, #fff var(--p), rgba(255,255,255,.5) var(--p) var(--b), rgba(255,255,255,.22) var(--b));
+}
+.ad-seek:hover, .ad-seek:focus-visible, .ad-seek:active{ --th:5px; --ts:1; }
+
+@media (prefers-reduced-motion:reduce){
+  .ad-vid, .ad-ui{ display:none; }
+}

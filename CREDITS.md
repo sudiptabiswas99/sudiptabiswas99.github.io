@@ -88,3 +88,18 @@ All five demo photos come from Pexels and are used under the Pexels License (htt
 | demos/garage-door/door.jpg | M Sides | https://www.pexels.com/photo/closed-roller-shutter-3102320/ | Pexels License |
 
 Each photo was cropped and resized to the size the demo uses. Nothing else was changed.
+
+## AI video ads (assets/video/ads, assets/images/ads)
+
+Added 2026-11-30. The 17 ads were made by Sudipta Biswas with AI image, video, voice and music tools for a client
+who is not named on this site. Third-party material inside them:
+
+- Music and sound effects in several ads: Mixkit, under the Mixkit License (https://mixkit.co/license/), free for
+  commercial use, no attribution required.
+- Stock b-roll in "In the car" and "Don't sort it": Pexels, under the Pexels License
+  (https://www.pexels.com/license/).
+- Three ads play here without sound because part of their original audio is not cleared for reuse outside the ad:
+  "X-ray" (narrator voice), "Don't sort it" (CC BY-SA music) and "In the car" (sound effects with no licence on
+  record).
+
+The client's name was blurred out of the end cards of six roofing ads in the files themselves.
