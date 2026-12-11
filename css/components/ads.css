@@ -70,6 +70,16 @@
   animation:ad-spin 800ms linear infinite;
 }
 .ad-cell.hot.wait .ad-spin{ opacity:1; }
+
+/* a video that failed: a short note in place of the controls */
+.ad-note{
+  position:absolute; left:8px; right:8px; bottom:12px; padding:8px 10px; border-radius:10px;
+  font-size:12px; line-height:1.35; color:#fff; background:rgba(12,12,12,.7); border:1px solid rgba(255,255,255,.2);
+  opacity:0; transition:opacity var(--d-fast) var(--ease-out);
+}
+.ad-note:empty{ display:none; }
+.ad-cell.failed .ad-note{ opacity:1; }
+.ad-cell.failed .ad-bar, .ad-cell.failed .ad-seek{ display:none; }
 @keyframes ad-spin{ to{ rotate:360deg; } }
 
 /* bottom row: volume on the left, time on the right, seek bar under both */

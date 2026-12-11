@@ -2,13 +2,19 @@
    Each tile link (a.wc.ad) is wrapped in div.ad-cell at start-up, and the player controls (volume button with a
    pop-up volume bar, the time, the seek bar) sit in div.ad-ui next to the link, never inside it: a button or slider
    inside a link is invalid HTML and a screen-reader trap.
-   Hover (mouse or pen) or keyboard focus plays the full ad inside the tile; leaving pauses it and keeps the place.
+   Hover (mouse or pen, after the pointer rests HOVER_MS on the tile) or Tab focus plays the full ad inside the tile;
+   leaving drops the video, which stops its download, and keeps the place (data-start on the link); the next hover
+   starts again from there. So a mouse passing over the grid downloads nothing, and a tile only downloads while the
+   pointer or keyboard focus is on it. Focus plays only when it came from the Tab key: Escape closing the lightbox hands
+   focus back to the tile, and that must not restart it. A video that fails shows a short note instead of controls.
    It starts muted because browsers block sound until the visitor clicks; the volume button turns it on, and the
    volume is shared by every tile. The video is only created the first time a tile is played, so nothing loads or
    plays at rest. A click on the tile opens the full ad in the lightbox (js/modules/lightbox.js), which reads
    data-start on the link, data-vol and data-mute on the grid, and starts at the same second.
    Touch screens: no hover, a tap opens the lightbox. Reduced motion: nothing plays on hover. */
 import { doc, reduce } from '../lib/dom.js';
+
+var HOVER_MS = 200;
 
 var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
 var SPEAKER = '<path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/>';
@@ -33,8 +39,8 @@ export function initAds(){
   var S = { vol: 0.8, muted: true };
   var cells = [], active = null, raf = 0, kbd = false;
 
-  /* keyboard or pointer: hover-style play on focus only for keyboard visitors */
-  doc.addEventListener('keydown', function(){ kbd = true; }, true);
+  /* focus plays a tile only when the last key was Tab (not Escape, arrows, Space or Enter) */
+  doc.addEventListener('keydown', function(e){ kbd = e.key === 'Tab'; }, true);
   doc.addEventListener('pointerdown', function(){ kbd = false; }, true);
 
   /* ---- wrap each tile and build its controls ---- */
@@ -51,6 +57,7 @@ export function initAds(){
     ui.className = 'ad-ui';
     ui.innerHTML =
       '<span class="ad-spin" aria-hidden="true"></span>' +
+      '<span class="ad-note" role="status"></span>' +
       '<div class="ad-bar">' +
         '<div class="ad-vol' + (silent ? ' is-silent' : '') + '">' +
           '<button class="ad-volbtn" type="button" tabindex="-1"></button>' +
@@ -66,6 +73,7 @@ export function initAds(){
       cell: cell, tile: tile, silent: silent, v: null, scrub: false,
       btn: ui.querySelector('.ad-volbtn'), vr: ui.querySelector('.ad-volrange'),
       seek: ui.querySelector('.ad-seek'), cur: ui.querySelector('.ad-cur'), dur: ui.querySelector('.ad-dur'),
+      note: ui.querySelector('.ad-note'),
       ctl: [].slice.call(ui.querySelectorAll('button, input'))
     };
     if (silent){
@@ -135,7 +143,9 @@ export function initAds(){
     v.addEventListener('playing', function(){ c.cell.classList.add('live'); c.cell.classList.remove('wait'); });
     v.addEventListener('waiting', function(){ if (c === active) c.cell.classList.add('wait'); });
     v.addEventListener('progress', function(){ paintBuffer(c); });
-    v.addEventListener('timeupdate', function(){ c.tile.setAttribute('data-start', v.currentTime.toFixed(2)); });
+    /* only the live video writes the second: a dropped one reports 0 as it empties */
+    v.addEventListener('timeupdate', function(){ if (c.v === v && v.currentTime > 0) c.tile.setAttribute('data-start', v.currentTime.toFixed(2)); });
+    v.addEventListener('error', function(){ if (c.v === v) fail(c); });
     c.tile.querySelector('.wc-media').appendChild(v);
     c.v = v;
     return v;
@@ -144,9 +154,17 @@ export function initAds(){
     if (reduce()) return;
     if (active && active !== c) cool(active);
     active = c;
+    c.cell.classList.remove('failed'); c.note.textContent = '';
     var v = video(c);
+    /* carry on from the saved second (left earlier, or handed back by the lightbox) */
     var st = parseFloat(c.tile.getAttribute('data-start'));
-    if (!isNaN(st) && Math.abs(v.currentTime - st) > 1 && (!v.duration || st < v.duration - 0.5)) v.currentTime = st;
+    if (!isNaN(st) && st > 0.5){
+      if (v.readyState >= 1){ if (Math.abs(v.currentTime - st) > 1 && st < v.duration - 0.5) v.currentTime = st; }
+      else {
+        var at = function(){ v.removeEventListener('loadedmetadata', at); if (c.v === v && st < v.duration - 0.5) v.currentTime = st; };
+        v.addEventListener('loadedmetadata', at);
+      }
+    }
     apply(c);
     c.cell.classList.add('hot');
     if (!c.cell.classList.contains('live') || v.readyState < 3) c.cell.classList.add('wait');
@@ -157,7 +175,8 @@ export function initAds(){
       if (err && err.name === 'NotAllowedError' && !v.muted){
         S.muted = true; syncSound(); v.muted = true;
         v.play().catch(function(){ c.cell.classList.remove('wait'); });
-      } else if (err && err.name !== 'AbortError') c.cell.classList.remove('wait');
+      } else if (err && err.name === 'NotSupportedError') fail(c);
+      else if (err && err.name !== 'AbortError') c.cell.classList.remove('wait');
     });
     loop();
   }
@@ -167,6 +186,20 @@ export function initAds(){
     if (c.v) c.v.pause();
     c.scrub = false;
     if (active === c) active = null;
+    /* a paused video keeps downloading; dropping it stops that (the second is kept on the link) */
+    drop(c);
+  }
+  function drop(c){
+    var v = c.v; if (!v) return;
+    c.v = null;
+    v.removeAttribute('src'); v.load(); v.remove();
+    c.cell.classList.remove('live');
+  }
+  function fail(c){
+    c.cell.classList.remove('wait');
+    c.cell.classList.add('failed');
+    c.note.textContent = 'This ad didn\'t load. Hover again to retry.';
+    c.ctl.forEach(function(el){ el.tabIndex = -1; });
   }
 
   /* ---- progress: one rAF loop for the tile that is playing ---- */
@@ -200,22 +233,26 @@ export function initAds(){
 
   /* ---- events for one tile ---- */
   function wire(c){
-    var cell = c.cell, tile = c.tile, hover = false;
+    var cell = c.cell, tile = c.tile, hover = false, timer = 0;
     var leave = function(){
       if (hover) return;
-      if (cell.contains(doc.activeElement)){
+      /* a control the mouse clicked keeps no hold on the tile; focus on the link itself is left alone */
+      var ae = doc.activeElement;
+      if (ae !== tile && cell.contains(ae)){
         if (kbd) return;
-        doc.activeElement.blur();
+        ae.blur();
       }
       cool(c);
     };
+    /* a short rest before anything loads, so a pointer crossing the grid starts nothing */
     cell.addEventListener('pointerenter', function(e){
       if (e.pointerType === 'touch') return;
-      hover = true; heat(c);
+      hover = true; clearTimeout(timer);
+      timer = setTimeout(function(){ if (hover) heat(c); }, HOVER_MS);
     });
     cell.addEventListener('pointerleave', function(e){
       if (e.pointerType === 'touch') return;
-      hover = false; leave();
+      hover = false; clearTimeout(timer); leave();
     });
     cell.addEventListener('focusin', function(){ if (kbd && active !== c) heat(c); });
     cell.addEventListener('focusout', function(e){
@@ -224,6 +261,7 @@ export function initAds(){
     });
     /* the click opens the lightbox; it starts where the tile was */
     tile.addEventListener('click', function(){
+      clearTimeout(timer);
       if (c.v) tile.setAttribute('data-start', c.v.currentTime.toFixed(2));
       cool(c);
     });
